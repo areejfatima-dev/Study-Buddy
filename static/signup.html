@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Sign Up — Study Buddy</title>
+  <meta name="description" content="Create your free Study Buddy account — AI-powered notes summarizer and quiz generator." />
+  <link rel="stylesheet" href="/static/style.css" />
+  <style>
+    .auth-page { background: var(--clr-bg); }
+    .input-icon-wrap { position: relative; }
+    .input-icon-wrap .form-input { padding-left: 42px; }
+    .input-icon-wrap .input-icon {
+      position: absolute; left: 14px; top: 50%;
+      transform: translateY(-50%);
+      color: var(--clr-text-muted); pointer-events: none; font-size: 1rem;
+    }
+    .password-wrap { position: relative; }
+    .toggle-password {
+      position: absolute; right: 14px; top: 50%;
+      transform: translateY(-50%);
+      background: none; border: none; color: var(--clr-text-muted);
+      cursor: pointer; font-size: 1rem; padding: 0;
+    }
+    .toggle-password:hover { color: var(--clr-purple); }
+    .submit-btn {
+      width: 100%; padding: 14px; font-size: 1rem;
+      margin-top: var(--space-2); border-radius: var(--radius-md);
+      letter-spacing: 0.02em;
+    }
+    .global-error {
+      background: rgba(239,68,68,0.08); border: 1px solid rgba(239,68,68,0.3);
+      border-radius: var(--radius-md); padding: 12px 16px;
+      font-size: 0.88rem; color: var(--clr-error);
+      margin-bottom: var(--space-4); display: none;
+    }
+    .global-error.show { display: block; }
+    .global-success {
+      background: rgba(34,197,94,0.08); border: 1px solid rgba(34,197,94,0.3);
+      border-radius: var(--radius-md); padding: 12px 16px;
+      font-size: 0.88rem; color: var(--clr-success);
+      margin-bottom: var(--space-4); display: none;
+    }
+    .global-success.show { display: block; }
+    .password-strength { margin-top: 6px; }
+    .strength-bar-wrap {
+      height: 4px; background: var(--clr-border); border-radius: 2px;
+      overflow: hidden; margin-bottom: 4px;
+    }
+    .strength-bar {
+      height: 100%; width: 0; border-radius: 2px;
+      transition: width 0.3s ease, background 0.3s ease;
+    }
+    .strength-label { font-size: 0.75rem; color: var(--clr-text-muted); }
+  </style>
+</head>
+<body>
+  <div class="auth-page">
+    <!-- Hero -->
+    <div class="auth-hero">
+      <div class="auth-hero-content">
+        <span class="auth-hero-logo">🎓</span>
+        <h1>Study Buddy</h1>
+        <p>Join thousands of students studying smarter with AI.</p>
+        <div class="auth-hero-features">
+          <div class="auth-feature-item">
+            <span class="dot"></span>
+            <span>Free to use — no credit card needed</span>
+          </div>
+          <div class="auth-feature-item">
+            <span class="dot"></span>
+            <span>Your notes are private to your account</span>
+          </div>
+          <div class="auth-feature-item">
+            <span class="dot"></span>
+            <span>Access your history any time</span>
+          </div>
+          <div class="auth-feature-item">
+            <span class="dot"></span>
+            <span>English &amp; Urdu support</span>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Form -->
+    <div class="auth-form-panel">
+      <div class="auth-form-box">
+        <h2>Create your account ✨</h2>
+        <p class="auth-subtitle">Start studying smarter in under a minute.</p>
+
+        <div id="globalError"   class="global-error"   role="alert"></div>
+        <div id="globalSuccess" class="global-success" role="status"></div>
+
+        <form id="signupForm" novalidate>
+          <!-- Name -->
+          <div class="form-group">
+            <label class="form-label" for="name">Full name</label>
+            <div class="input-icon-wrap">
+              <span class="input-icon">👤</span>
+              <input
+                id="name" type="text" class="form-input"
+                placeholder="Areej Fatima"
+                autocomplete="name" required
+              />
+            </div>
+            <span class="form-error" id="nameError"></span>
+          </div>
+
+          <!-- Email -->
+          <div class="form-group">
+            <label class="form-label" for="email">Email address</label>
+            <div class="input-icon-wrap">
+              <span class="input-icon">✉️</span>
+              <input
+                id="email" type="email" class="form-input"
+                placeholder="you@example.com"
+                autocomplete="email" required
+              />
+            </div>
+            <span class="form-error" id="emailError"></span>
+          </div>
+
+          <!-- Password -->
+          <div class="form-group">
+            <label class="form-label" for="password">Password</label>
+            <div class="input-icon-wrap password-wrap">
+              <span class="input-icon">🔒</span>
+              <input
+                id="password" type="password" class="form-input"
+                placeholder="At least 6 characters"
+                autocomplete="new-password" required
+                style="padding-right: 44px;"
+              />
+              <button type="button" class="toggle-password" id="togglePwd" aria-label="Toggle password visibility">
+                👁️
+              </button>
+            </div>
+            <div class="password-strength">
+              <div class="strength-bar-wrap">
+                <div class="strength-bar" id="strengthBar"></div>
+              </div>
+              <span class="strength-label" id="strengthLabel"></span>
+            </div>
+            <span class="form-error" id="passwordError"></span>
+          </div>
+
+          <!-- Confirm Password -->
+          <div class="form-group">
+            <label class="form-label" for="confirmPassword">Confirm password</label>
+            <div class="input-icon-wrap">
+              <span class="input-icon">🔑</span>
+              <input
+                id="confirmPassword" type="password" class="form-input"
+                placeholder="Re-enter your password"
+                autocomplete="new-password" required
+              />
+            </div>
+            <span class="form-error" id="confirmError"></span>
+          </div>
+
+          <button type="submit" id="signupBtn" class="btn btn-primary submit-btn">
+            Create Account
+          </button>
+        </form>
+
+        <div class="divider">or</div>
+        <p class="text-center text-muted">
+          Already have an account?
+          <a href="/static/login.html" style="font-weight:600;">Log in →</a>
+        </p>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (localStorage.getItem('sb_token')) {
+      window.location.href = '/static/dashboard.html';
+    }
+
+    // ─── Password visibility toggle ───────────────────────────────────────────
+    const togglePwd = document.getElementById('togglePwd');
+    const pwdInput  = document.getElementById('password');
+    togglePwd.addEventListener('click', () => {
+      const visible = pwdInput.type === 'text';
+      pwdInput.type = visible ? 'password' : 'text';
+      togglePwd.textContent = visible ? '👁️' : '🙈';
+    });
+
+    // ─── Password strength meter ──────────────────────────────────────────────
+    const strengthBar   = document.getElementById('strengthBar');
+    const strengthLabel = document.getElementById('strengthLabel');
+    pwdInput.addEventListener('input', () => {
+      const val = pwdInput.value;
+      let score = 0;
+      if (val.length >= 6)  score++;
+      if (val.length >= 10) score++;
+      if (/[A-Z]/.test(val)) score++;
+      if (/[0-9]/.test(val)) score++;
+      if (/[^A-Za-z0-9]/.test(val)) score++;
+
+      const levels = [
+        { label: '', color: 'transparent', width: '0%' },
+        { label: 'Very weak',  color: '#EF4444', width: '20%' },
+        { label: 'Weak',       color: '#F97316', width: '40%' },
+        { label: 'Fair',       color: '#F59E0B', width: '60%' },
+        { label: 'Strong',     color: '#22C55E', width: '80%' },
+        { label: 'Very strong',color: '#16A34A', width: '100%' },
+      ];
+      const lvl = levels[Math.min(score, 5)];
+      strengthBar.style.width = lvl.width;
+      strengthBar.style.background = lvl.color;
+      strengthLabel.textContent = lvl.label;
+    });
+
+    // ─── Form submit ──────────────────────────────────────────────────────────
+    const form          = document.getElementById('signupForm');
+    const signupBtn     = document.getElementById('signupBtn');
+    const globalError   = document.getElementById('globalError');
+    const globalSuccess = document.getElementById('globalSuccess');
+
+    function setError(id, msg) { document.getElementById(id).textContent = msg; }
+    function clearErrors() {
+      ['nameError','emailError','passwordError','confirmError'].forEach(id => setError(id,''));
+      globalError.classList.remove('show');
+      globalError.textContent = '';
+    }
+    function showGlobalError(msg) {
+      globalError.textContent = msg;
+      globalError.classList.add('show');
+    }
+    function showGlobalSuccess(msg) {
+      globalSuccess.textContent = msg;
+      globalSuccess.classList.add('show');
+    }
+
+    form.addEventListener('submit', async (e) => {
+      e.preventDefault();
+      clearErrors();
+
+      const name            = document.getElementById('name').value.trim();
+      const email           = document.getElementById('email').value.trim();
+      const password        = document.getElementById('password').value;
+      const confirmPassword = document.getElementById('confirmPassword').value;
+
+      let valid = true;
+      if (!name || name.length < 2) { setError('nameError', 'Name must be at least 2 characters.'); valid = false; }
+      if (!email || !email.includes('@')) { setError('emailError', 'Please enter a valid email.'); valid = false; }
+      if (!password || password.length < 6) { setError('passwordError', 'Password must be at least 6 characters.'); valid = false; }
+      if (password !== confirmPassword) { setError('confirmError', 'Passwords do not match.'); valid = false; }
+      if (!valid) return;
+
+      signupBtn.disabled = true;
+      signupBtn.innerHTML = '<span class="spinner"></span> Creating account…';
+
+      try {
+        const res = await fetch('/auth/signup', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, email, password }),
+        });
+        const data = await res.json();
+
+        if (!res.ok) {
+          showGlobalError(data.detail || 'Signup failed. Please try again.');
+          return;
+        }
+
+        localStorage.setItem('sb_token', data.access_token);
+        showGlobalSuccess('🎉 Account created! Redirecting to your dashboard…');
+        setTimeout(() => { window.location.href = '/static/dashboard.html'; }, 1200);
+      } catch (err) {
+        showGlobalError('Network error — make sure the server is running.');
+      } finally {
+        signupBtn.disabled = false;
+        signupBtn.innerHTML = 'Create Account';
+      }
+    });
+  </script>
+</body>
+</html>

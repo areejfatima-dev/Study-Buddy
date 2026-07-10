@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Dashboard — Study Buddy</title>
+  <meta name="description" content="Study Buddy dashboard — summarize notes and generate quizzes with AI." />
+  <link rel="stylesheet" href="/static/style.css" />
+  <style>
+    /* Dashboard-specific styles */
+    body { background: var(--clr-bg); }
+
+    /* ── Dashboard layout ── */
+    .dashboard-layout {
+      display: grid;
+      grid-template-columns: 340px 1fr;
+      gap: var(--space-6);
+      align-items: start;
+      max-width: 1200px;
+      margin: 0 auto;
+      padding: var(--space-6);
+    }
+    @media (max-width: 900px) {
+      .dashboard-layout { grid-template-columns: 1fr; }
+    }
+
+    /* ── Input sidebar ── */
+    .input-panel { position: sticky; top: 80px; }
+
+    /* ── Results area ── */
+    .results-panel { min-height: 400px; }
+
+    /* ── Notes textarea ── */
+    .notes-textarea {
+      min-height: 220px;
+      resize: vertical;
+      font-size: 0.9rem;
+      line-height: 1.7;
+    }
+
+    /* ── Action buttons row ── */
+    .action-row {
+      display: flex;
+      gap: var(--space-2);
+      flex-wrap: wrap;
+      margin-top: var(--space-4);
+    }
+    .action-row .btn { flex: 1; min-width: 120px; }
+
+    /* ── Options row ── */
+    .options-row {
+      display: flex;
+      gap: var(--space-5);
+      align-items: center;
+      flex-wrap: wrap;
+      margin: var(--space-4) 0;
+    }
+    .options-section { display: flex; flex-direction: column; gap: var(--space-2); }
+    .options-label {
+      font-size: 0.78rem;
+      font-weight: 700;
+      text-transform: uppercase;
+      letter-spacing: 0.06em;
+      color: var(--clr-text-muted);
+    }
+
+    /* ── Result section headings ── */
+    .result-section { margin-bottom: var(--space-6); }
+
+    /* ── Quiz grid ── */
+    .quiz-list { display: flex; flex-direction: column; gap: var(--space-4); }
+
+    /* ── Score panel ── */
+    .score-panel {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      background: var(--clr-surface-2);
+      border: 1.5px solid var(--clr-border);
+      border-radius: var(--radius-lg);
+      padding: var(--space-4) var(--space-6);
+      margin-bottom: var(--space-4);
+      gap: var(--space-4);
+      flex-wrap: wrap;
+    }
+    .score-label {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 1rem;
+      color: var(--clr-text);
+    }
+    .score-fraction {
+      font-family: var(--font-display);
+      font-weight: 800;
+      font-size: 1.5rem;
+      color: var(--clr-purple);
+    }
+
+    /* ── Download btn ── */
+    .download-btn {
+      display: inline-flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+    .download-btn:active { transform: scale(0.95); }
+
+    /* ── Char counter ── */
+    .char-counter {
+      font-size: 0.75rem;
+      color: var(--clr-text-muted);
+      text-align: right;
+      margin-top: 4px;
+    }
+    .char-counter.warn { color: var(--clr-warning); }
+    .char-counter.over { color: var(--clr-error); }
+
+    /* ── Welcome banner ── */
+    .welcome-banner {
+      background: linear-gradient(135deg, var(--clr-purple-900) 0%, var(--clr-purple) 100%);
+      border-radius: var(--radius-xl);
+      padding: var(--space-6) var(--space-8);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      color: white;
+      margin-bottom: var(--space-6);
+      gap: var(--space-4);
+      overflow: hidden;
+      position: relative;
+    }
+    .welcome-banner::after {
+      content: '🎓';
+      position: absolute;
+      right: var(--space-8);
+      font-size: 5rem;
+      opacity: 0.15;
+    }
+    .welcome-banner h2 {
+      color: white;
+      font-size: 1.4rem;
+      margin-bottom: var(--space-1);
+    }
+    .welcome-banner p { color: rgba(255,255,255,0.7); font-size: 0.9rem; }
+
+    /* ── Num questions control ── */
+    .num-questions-wrap {
+      display: flex;
+      align-items: center;
+      gap: var(--space-2);
+    }
+    .num-questions-wrap input[type="range"] {
+      width: 80px;
+      accent-color: var(--clr-purple);
+    }
+    .num-questions-val {
+      font-family: var(--font-display);
+      font-weight: 700;
+      font-size: 0.95rem;
+      color: var(--clr-purple);
+      min-width: 20px;
+    }
+  </style>
+</head>
+<body>
+
+<!-- ── Navbar ── -->
+<nav class="navbar">
+  <a href="/static/dashboard.html" class="navbar-brand">
+    🎓 Study Buddy
+    <span class="badge">AI</span>
+  </a>
+  <div class="navbar-actions">
+    <span class="user-chip" id="userChip">
+      👤 <span id="userName">Loading…</span>
+    </span>
+    <button class="dark-toggle" id="darkToggle" aria-label="Toggle dark mode" title="Dark mode"></button>
+    <button class="btn btn-ghost btn-sm" id="logoutBtn">Log out</button>
+  </div>
+</nav>
+
+<!-- ── Toast container ── -->
+<div class="toast-container" id="toastContainer"></div>
+
+<!-- ── Main content ── -->
+<main>
+  <div class="page-container" style="padding-bottom: 0; max-width: 1200px;">
+    <!-- Welcome Banner -->
+    <div class="welcome-banner">
+      <div>
+        <h2>Good to see you, <span id="welcomeName">…</span>! 👋</h2>
+        <p>Paste your notes or upload a file to get started.</p>
+      </div>
+    </div>
+  </div>
+
+  <div class="dashboard-layout">
+
+    <!-- ──────── LEFT: Input Panel ──────── -->
+    <div class="input-panel">
+      <div class="card" style="padding: var(--space-5);">
+        <!-- Tabs: Paste / Upload -->
+        <div class="tabs">
+          <button class="tab-btn active" data-tab="paste">📝 Paste Notes</button>
+          <button class="tab-btn" data-tab="upload">📎 Upload File</button>
+        </div>
+
+        <!-- Paste tab -->
+        <div id="pastePanel" class="tab-panel active">
+          <div class="form-group" style="margin-bottom: 4px;">
+            <textarea
+              id="notesInput"
+              class="form-input notes-textarea"
+              placeholder="Paste your lecture notes here… (English or Urdu)"
+              maxlength="50000"
+            ></textarea>
+          </div>
+          <div class="char-counter" id="charCounter">0 / 50,000 characters</div>
+        </div>
+
+        <!-- Upload tab -->
+        <div id="uploadPanel" class="tab-panel">
+          <div class="upload-zone" id="uploadZone">
+            <input
+              type="file"
+              id="fileInput"
+              accept=".pdf,.docx"
+              aria-label="Upload PDF or DOCX file"
+            />
+            <span class="upload-icon">📂</span>
+            <p><strong>Drag &amp; drop</strong> your file here</p>
+            <p>or click to browse</p>
+            <small>PDF or DOCX • Max 10 MB</small>
+            <div class="upload-filename" id="uploadFilename">
+              <span>📄</span>
+              <span id="uploadedName"></span>
+            </div>
+          </div>
+          <div id="uploadStatus" style="margin-top: var(--space-3); font-size:0.85rem; color: var(--clr-text-muted);"></div>
+          <p style="font-size:0.8rem; color: var(--clr-text-muted); margin-top: var(--space-3);">
+            Extracted text will be auto-filled in the <em>Paste Notes</em> tab for review.
+          </p>
+        </div>
+
+        <!-- Options -->
+        <div class="options-row">
+          <div class="options-section">
+            <span class="options-label">Language</span>
+            <div class="lang-toggle">
+              <button class="lang-btn active" data-lang="english" id="langEn">EN</button>
+              <button class="lang-btn" data-lang="urdu" id="langUr">اردو</button>
+            </div>
+          </div>
+          <div class="options-section">
+            <span class="options-label">Difficulty</span>
+            <div class="difficulty-group">
+              <button class="difficulty-pill" data-diff="easy">🟢 Easy</button>
+              <button class="difficulty-pill active-medium" data-diff="medium">🟡 Medium</button>
+              <button class="difficulty-pill" data-diff="hard">🔴 Hard</button>
+            </div>
+          </div>
+        </div>
+
+        <!-- Num questions -->
+        <div class="options-section" style="margin-bottom: var(--space-4);">
+          <span class="options-label">Questions</span>
+          <div class="num-questions-wrap">
+            <input type="range" id="numQuestions" min="3" max="15" value="7" step="1" />
+            <span class="num-questions-val" id="numQVal">7</span>
+            <span class="text-muted" style="font-size:0.8rem;">MCQs</span>
+          </div>
+        </div>
+
+        <!-- Action buttons -->
+        <div class="action-row">
+          <button class="btn btn-primary" id="summarizeBtn">
+            ✨ Summarize
+          </button>
+          <button class="btn btn-amber" id="highlightBtn">
+            🔍 Highlight
+          </button>
+          <button class="btn btn-lime" id="quizBtn">
+            🧠 Generate Quiz
+          </button>
+        </div>
+      </div>
+    </div>
+
+    <!-- ──────── RIGHT: Results Panel ──────── -->
+    <div class="results-panel">
+
+      <!-- Tabs -->
+      <div class="tabs">
+        <button class="tab-btn active" data-result-tab="results">Results</button>
+        <button class="tab-btn" data-result-tab="history">History</button>
+      </div>
+
+      <!-- ── Results Tab ── -->
+      <div id="resultsPanel" class="tab-panel active">
+
+        <!-- Empty state -->
+        <div class="empty-state" id="emptyState">
+          <span class="empty-icon">📚</span>
+          <h3>Ready when you are!</h3>
+          <p>Paste your notes or upload a file, then click Summarize, Highlight, or Generate Quiz.</p>
+        </div>
+
+        <!-- Summary Section -->
+        <div class="result-section hidden" id="summarySection">
+          <div class="section-title">📋 Summary</div>
+          <div class="card summary-card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="icon">✨</span>
+                AI Summary
+              </div>
+              <button class="btn btn-ghost btn-sm" id="copySummaryBtn" title="Copy to clipboard">
+                📋 Copy
+              </button>
+            </div>
+            <div class="summary-content" id="summaryContent"></div>
+          </div>
+        </div>
+
+        <!-- Highlights Section -->
+        <div class="result-section hidden" id="highlightSection">
+          <div class="section-title">🔍 Key Highlights</div>
+          <div class="card summary-card">
+            <div class="card-header">
+              <div class="card-title">
+                <span class="icon">🔍</span>
+                Highlighted Notes
+              </div>
+              <button class="btn btn-ghost btn-sm" id="copyHighlightBtn" title="Copy to clipboard">
+                📋 Copy
+              </button>
+            </div>
+            <div class="summary-content" id="highlightContent" style="white-space: pre-wrap; font-family: var(--font-body);"></div>
+          </div>
+        </div>
+
+
+        <!-- Quiz Section -->
+        <div class="result-section hidden" id="quizSection">
+          <div class="section-title">🧠 Quiz</div>
+
+          <!-- Score panel -->
+          <div class="score-panel" id="scorePanel">
+            <div>
+              <div class="score-label">Your Score</div>
+              <div class="score-fraction">
+                <span id="scoreNum">0</span> / <span id="scoreDen">0</span>
+              </div>
+            </div>
+            <div style="flex:1">
+              <div class="quiz-progress">
+                <div class="quiz-progress-bar-wrap">
+                  <div class="quiz-progress-bar" id="scoreBar" style="width:0%"></div>
+                </div>
+                <span style="font-size:0.85rem; font-weight:600; color:var(--clr-text-muted);" id="scorePercent">0%</span>
+              </div>
+            </div>
+            <button class="btn btn-outline btn-sm download-btn" id="downloadPdfBtn">
+              ⬇️ Download PDF
+            </button>
+          </div>
+
+          <!-- Quiz cards -->
+          <div class="quiz-list" id="quizList"></div>
+        </div>
+
+        <!-- Loading state -->
+        <div class="loading-overlay hidden" id="loadingState">
+          <div class="spinner spinner-dark" style="width:40px;height:40px;"></div>
+          <p id="loadingMsg">Working on it…</p>
+        </div>
+
+      </div>
+
+      <!-- ── History Tab ── -->
+      <div id="historyPanel" class="tab-panel">
+        <div class="tabs" style="margin-bottom: var(--space-4); border-bottom:none;">
+          <button class="tab-btn active" data-hist-tab="notes">📝 Notes</button>
+          <button class="tab-btn" data-hist-tab="quizzes">🧠 Quizzes</button>
+        </div>
+
+        <!-- Notes history -->
+        <div id="notesHistPanel">
+          <div class="loading-overlay hidden" id="notesHistLoading">
+            <div class="spinner spinner-dark"></div>
+          </div>
+          <div class="history-grid" id="notesHistGrid"></div>
+          <div class="empty-state hidden" id="notesHistEmpty">
+            <span class="empty-icon">📝</span>
+            <h3>No notes yet</h3>
+            <p>Summarize some notes and they'll appear here.</p>
+          </div>
+        </div>
+
+        <!-- Quizzes history -->
+        <div id="quizzesHistPanel" class="hidden">
+          <div class="loading-overlay hidden" id="quizzesHistLoading">
+            <div class="spinner spinner-dark"></div>
+          </div>
+          <div class="history-grid" id="quizzesHistGrid"></div>
+          <div class="empty-state hidden" id="quizzesHistEmpty">
+            <span class="empty-icon">🧠</span>
+            <h3>No quizzes yet</h3>
+            <p>Generate a quiz and it'll be saved here.</p>
+          </div>
+        </div>
+      </div>
+
+    </div>
+    <!-- /results-panel -->
+
+  </div>
+  <!-- /dashboard-layout -->
+</main>
+
+<script src="/static/app.js"></script>
+</body>
+</html>
